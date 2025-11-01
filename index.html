@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <title>نظام التقارير</title>
+  <style>
+    body {
+      font-family: "Tahoma", sans-serif;
+      background: linear-gradient(135deg, #a8e0ff, #b3e5fc, #e1f5fe);
+      min-height: 100vh;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      direction: rtl;
+    }
+
+    .container {
+      background: #ffffffdd;
+      padding: 30px;
+      border-radius: 15px;
+      box-shadow: 0 0 20px #7ec8e3;
+      width: 90%;
+      max-width: 700px;
+      text-align: center;
+    }
+
+    h2 {
+      color: #0277bd;
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      text-align: right;
+      margin-top: 10px;
+      color: #01579b;
+      font-weight: bold;
+    }
+
+    input, select, textarea, button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 5px;
+      border-radius: 8px;
+      border: 1px solid #81d4fa;
+      font-size: 14px;
+    }
+
+    button {
+      background-color: #0288d1;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      background-color: #0277bd;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+    }
+
+    th, td {
+      border: 1px solid #90caf9;
+      padding: 8px;
+      text-align: center;
+    }
+
+    th {
+      background-color: #4fc3f7;
+      color: white;
+    }
+
+    #login-form, #data-form, #reportsSection {
+      display: none;
+    }
+
+    .action-btn {
+      padding: 6px 12px;
+      border-radius: 6px;
+      margin: 3px;
+      cursor: pointer;
+      border: none;
+    }
+
+    .approve {
+      background-color: #4caf50;
+      color: white;
+    }
+
+    .reject {
+      background-color: #f44336;
+      color: white;
+    }
+
+    .export-btn {
+      background-color: #0288d1;
+      margin-top: 10px;
+    }
+
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>نظام التقارير</h2>
+
+    <!-- واجهة الدخول -->
+    <form id="login-form">
+      <label>اسم المستخدم:</label>
+      <input type="text" id="username" required>
+      <label>كلمة المرور:</label>
+      <input type="password" id="password" required>
+      <button type="submit">دخول</button>
+    </form>
+
+    <!-- واجهة إدخال البيانات -->
+    <form id="data-form">
+      <h2>إدخال البيانات</h2>
+      <label>اسم مختص المنطقة:</label>
+      <select id="regionOfficer" required>
+        <option value="">اختر</option>
+        <option>محمد</option>
+        <option>أحمد</option>
+      </select>
+
+      <label>المنطقة:</label>
+      <select id="region" required>
+        <option value="">اختر</option>
+        <option>صنعاء</option>
+        <option>عدن</option>
+        <option>حضرموت</option>
+        <option>تعز</option>
+      </select>
+
+      <label>الفرع:</label>
+      <select id="branch" required>
+        <option value="">اختر</option>
+        <option>الفرع 1</option>
+        <option>الفرع 2</option>
+      </select>
+
+      <label>اسم الموظف:</label>
+      <select id="employee" required>
+        <option value="">اختر</option>
+        <option>أحمد علي</option>
+        <option>سعاد محمد</option>
+        <option>خالد سالم</option>
+      </select>
+
+      <label>نوع الملاحظة:</label>
+      <select id="noteType" required>
+        <option value="">اختر</option>
+        <option>إدارية</option>
+        <option>مالية</option>
+      </select>
+
+      <label>المبلغ:</label>
+      <input type="number" id="amount" required>
+
+      <label>البيان:</label>
+      <textarea id="details" rows="2"></textarea>
+
+      <label>التوصيات:</label>
+      <textarea id="recommendation" rows="2"></textarea>
+
+      <button type="submit">إرسال</button>
+    </form>
+
+    <!-- واجهة المدير -->
+    <div id="reportsSection">
+      <h2>التقارير المخزنة</h2>
+      <div id="reportsTable"></div>
+      <button class="export-btn" onclick="exportToExcel()">تصدير البيانات إلى Excel</button>
+    </div>
+  </div>
+
+  <script>
+    const loginForm = document.getElementById("login-form");
+    const dataForm = document.getElementById("data-form");
+    const reportsSection = document.getElementById("reportsSection");
+
+    // عند تحميل الصفحة تحقق من نوع المستخدم
+    window.onload = function() {
+      document.getElementById("login-form").style.display = "block";
+    }
+
+    // تسجيل الدخول
+    loginForm.addEventListener("submit", function(e){
+      e.preventDefault();
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value.trim();
+
+      if(username === "admin" && password === "1234"){
+        loginForm.style.display = "none";
+        reportsSection.style.display = "block";
+        loadReports();
+      } else if(username && password){
+        loginForm.style.display = "none";
+        dataForm.style.display = "block";
+      } else {
+        alert("الرجاء إدخال اسم المستخدم وكلمة المرور!");
+      }
+    });
+
+    // إرسال بيانات المستخدم العادي وتخزينها في LocalStorage
+    dataForm.addEventListener("submit", function(e){
+      e.preventDefault();
+
+      const report = {
+        regionOfficer: document.getElementById("regionOfficer").value,
+        region: document.getElementById("region").value,
+        branch: document.getElementById("branch").value,
+        employee: document.getElementById("employee").value,
+        noteType: document.getElementById("noteType").value,
+        amount: document.getElementById("amount").value,
+        details: document.getElementById("details").value,
+        recommendation: document.getElementById("recommendation").value,
+        status: "قيد المراجعة"
+      };
+
+      let reports = JSON.parse(localStorage.getItem("reports")) || [];
+      reports.push(report);
+      localStorage.setItem("reports", JSON.stringify(reports));
+
+      alert("✅ تم إرسال البيانات بنجاح!");
+      dataForm.reset();
+    });
+
+    // تحميل التقارير في واجهة المدير
+    function loadReports(){
+      const reports = JSON.parse(localStorage.getItem("reports")) || [];
+      let html = `<table>
+        <thead><tr>
+          <th>مختص المنطقة</th>
+          <th>المنطقة</th>
+          <th>الفرع</th>
+          <th>اسم الموظف</th>
+          <th>نوع الملاحظة</th>
+          <th>المبلغ</th>
+          <th>البيان</th>
+          <th>التوصيات</th>
+          <th>الحالة</th>
+          <th>إجراء</th>
+        </tr></thead><tbody>`;
+
+      reports.forEach((r, i) => {
+        html += `<tr>
+          <td>${r.regionOfficer}</td>
+          <td>${r.region}</td>
+          <td>${r.branch}</td>
+          <td>${r.employee}</td>
+          <td>${r.noteType}</td>
+          <td>${r.amount}</td>
+          <td>${r.details}</td>
+          <td>${r.recommendation}</td>
+          <td>${r.status}</td>
+          <td>
+            <button class="action-btn approve" onclick="updateStatus(${i}, 'معتمد ✅')">اعتماد</button>
+            <button class="action-btn reject" onclick="updateStatus(${i}, 'مرفوض ❌')">رفض</button>
+          </td>
+        </tr>`;
+      });
+
+      html += "</tbody></table>";
+      document.getElementById("reportsTable").innerHTML = html;
+    }
+
+    // تحديث الحالة
+    function updateStatus(index, status){
+      let reports = JSON.parse(localStorage.getItem("reports")) || [];
+      reports[index].status = status;
+      localStorage.setItem("reports", JSON.stringify(reports));
+      loadReports();
+    }
+
+    // تصدير البيانات إلى Excel (CSV)
+    function exportToExcel(){
+      const reports = JSON.parse(localStorage.getItem("reports")) || [];
+      if(reports.length === 0) return alert("لا توجد بيانات للتصدير");
+      let csv = "مختص المنطقة,المنطقة,الفرع,اسم الموظف,نوع الملاحظة,المبلغ,البيان,التوصيات,الحالة\n";
+      reports.forEach(r => {
+        csv += `${r.regionOfficer},${r.region},${r.branch},${r.employee},${r.noteType},${r.amount},${r.details},${r.recommendation},${r.status}\n`;
+      });
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "reports.csv";
+      link.click();
+    }
+  </script>
+</body>
+</html>
